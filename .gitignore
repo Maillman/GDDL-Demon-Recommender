@@ -23,3 +23,7 @@ Thumbs.db
 
 # Cache Files
 backend/sync_checkpoint.json
+
+# Backend Logs
+backend/logs/
+backend/sync.log
