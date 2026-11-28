@@ -82,7 +82,7 @@ async def fetch_all_levels() -> list[Level]:
                 await asyncio.sleep(_REQUEST_DELAY)
             response = await _get_with_retry(
                 client,
-                f"{BASE_URL}/level/search",
+                f"{BASE_URL}/levels",
                 params={"limit": PAGE_SIZE, "page": page, "sort": "ID", "sortDirection": "asc"},
             )
             data = response.json()
