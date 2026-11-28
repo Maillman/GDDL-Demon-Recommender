@@ -14,7 +14,7 @@ if [ $# -eq 0 ]; then
 fi
 
 NUM_PAGES=$1
-BASE_URL="https://gdladder.com/api/level/search"
+BASE_URL="https://gdladder.com/api/levels"
 
 echo "Fetching $NUM_PAGES pages from GDDL API..."
 echo "Note: API rate limit is 100 requests per minute"
