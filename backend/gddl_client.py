@@ -73,7 +73,7 @@ def _parse_level(raw: dict) -> Level:
 
 
 async def fetch_all_levels() -> list[Level]:
-    """Fetch every level on the GDDL via paginated /api/level/search (max 25/page)."""
+    """Fetch every level on the GDDL via paginated /api/levels (max 25/page)."""
     levels: list[Level] = []
     page = 0
     async with httpx.AsyncClient(headers=_get_headers(), timeout=30.0) as client:
@@ -86,7 +86,7 @@ async def fetch_all_levels() -> list[Level]:
                 params={"limit": PAGE_SIZE, "page": page, "sort": "ID", "sortDirection": "asc"},
             )
             data = response.json()
-            items: list[dict] = data.get("levels", [])
+            items: list[dict] = data.get("data", [])
             if not items:
                 break
             levels.extend(_parse_level(item) for item in items)

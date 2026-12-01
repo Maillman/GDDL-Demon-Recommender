@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="GDDL Demon Recommender API",
-    version="1.1.0",
+    version="1.1.1",
     lifespan=lifespan,
 )
 
