@@ -119,9 +119,7 @@ async def fetch_level_tags(level_id: str) -> dict[str, float]:
     """
     async with httpx.AsyncClient(headers=_get_headers(), timeout=10.0) as client:
         response = await _get_with_retry(client, f"{BASE_URL}/levels/{level_id}/tags")
-        print(response)
         items: list[dict] = [item for item in response.json()]
-        print(items)
         # Items look like {"TagID": 9, "ReactCount": 16, "HasVoted": 0};
         # map TagID -> name via _TAG_ID_TO_NAME, skipping unknown IDs.
         counts: dict[str, int] = {}
