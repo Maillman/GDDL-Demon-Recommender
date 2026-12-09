@@ -84,15 +84,17 @@ def get_by_ids(level_ids: list[str]) -> chromadb.GetResult:
 
 
 def get_stored_level_cache() -> dict[str, dict]:
-    """Return a mapping of level_id -> {rating_count, tags} for all stored levels.
+    """Return a mapping of level_id -> {tier, rating_count, tags} for all stored levels.
 
-    Used by sync.py to decide which levels need a tag refresh.
+    Used by sync.py to decide which levels need a tag refresh (tier changed)
+    and to carry over rating_count/tags for levels that don't.
     """
     collection = get_collection()
     result = collection.get(include=["metadatas"])
     cache: dict[str, dict] = {}
     for level_id, meta in zip(result["ids"], result["metadatas"]):
         cache[level_id] = {
+            "tier": meta.get("tier"),
             "rating_count": meta.get("rating_count", -1),
             "tags": meta.get("tags", ""),
         }

@@ -6,6 +6,9 @@ Run manually or on a weekly schedule:
 
 Optional flags:
     --dry-run   Fetch and print level count without writing to the database.
+    --limit N   Stop after fetching N levels (for quick testing). Limited runs
+                neither read nor write the checkpoint file, so they can't
+                interfere with a full sync.
 
 Resumable sync
 --------------
@@ -21,6 +24,7 @@ The checkpoint path can be overridden with the SYNC_CHECKPOINT_FILE env var.
 import asyncio
 import argparse
 import json
+import math
 import os
 import time
 from datetime import datetime, timezone
@@ -94,6 +98,7 @@ async def _fetch_tags_with_progress(
     tags_fetched: dict[str, dict[str, float]],
     all_levels: list[Level],
     semaphore: asyncio.Semaphore,
+    use_checkpoint: bool = True,
 ) -> None:
     """Fetch tags in batches, saving a checkpoint after each batch.
 
@@ -109,6 +114,15 @@ async def _fetch_tags_with_progress(
                 level.tags = await gddl_client.fetch_level_tags(level.id)
             except Exception as exc:
                 print(f"  Warning: failed to fetch tags for {level.id} ({exc})")
+            # Two requests per level now — space them out to respect the rate limit.
+            await asyncio.sleep(gddl_client._REQUEST_DELAY)
+            try:
+                level_info = await gddl_client.fetch_level_info(level.id)
+                if level_info is not None:
+                    level.difficulty = level_info.difficulty
+                    level.rating_count = level_info.rating_count
+            except Exception as exc:
+                print(f"  Warning: failed to fetch rating count for {level.id} ({exc})")
 
     for i in range(0, total, CHECKPOINT_SAVE_INTERVAL):
         batch = needs_tags[i : i + CHECKPOINT_SAVE_INTERVAL]
@@ -124,11 +138,15 @@ async def _fetch_tags_with_progress(
                 tags_fetched[lvl.id] = lvl.tags
 
         completed = min(i + CHECKPOINT_SAVE_INTERVAL, total)
-        _save_checkpoint(all_levels, tags_fetched)
+        if use_checkpoint:
+            _save_checkpoint(all_levels, tags_fetched)
         print(f"  Tags fetched: {completed}/{total}")
 
         if interrupted:
-            print(f"\nInterrupted. Progress saved to checkpoint — re-run to continue.")
+            if use_checkpoint:
+                print(f"\nInterrupted. Progress saved to checkpoint — re-run to continue.")
+            else:
+                print(f"\nInterrupted.")
             raise asyncio.CancelledError
 
 
@@ -136,12 +154,13 @@ async def _fetch_tags_with_progress(
 # Main sync
 # ---------------------------------------------------------------------------
 
-async def run(dry_run: bool = False) -> None:
+async def run(dry_run: bool = False, limit: int | None = None) -> None:
     sync_start = time.monotonic()
-    _log(f"Sync started.")
+    use_checkpoint = limit is None
+    _log(f"Sync started." + (f" (limit={limit}, checkpoint disabled)" if limit is not None else ""))
 
     # --- Step 1: get levels (from checkpoint or API) -----------------------
-    checkpoint = _load_checkpoint()
+    checkpoint = _load_checkpoint() if use_checkpoint else None
     if checkpoint:
         _log(f"Resuming from checkpoint: {CHECKPOINT_FILE}")
         levels = [Level(**lvl) for lvl in checkpoint["levels"]]
@@ -151,12 +170,13 @@ async def run(dry_run: bool = False) -> None:
     else:
         _log("Fetching levels from GDDL API...")
         t0 = time.monotonic()
-        levels = await gddl_client.fetch_all_levels()
+        levels = await gddl_client.fetch_all_levels(limit=limit)
         level_fetch_duration = time.monotonic() - t0
         _log(f"  Fetched {len(levels)} levels in {level_fetch_duration:.1f}s.")
         tags_fetched = {}
-        _save_checkpoint(levels, tags_fetched)
-        _log(f"  Level list saved to checkpoint: {CHECKPOINT_FILE}")
+        if use_checkpoint:
+            _save_checkpoint(levels, tags_fetched)
+            _log(f"  Level list saved to checkpoint: {CHECKPOINT_FILE}")
 
     if dry_run:
         for lvl in levels[:5]:
@@ -168,16 +188,26 @@ async def run(dry_run: bool = False) -> None:
     _log("Loading cached rating counts from DB...")
     stored = db.get_stored_level_cache()
 
+    # The level list no longer includes RatingCount, so a change in the
+    # community rating (tier) is the signal that a level needs a refresh.
     needs_tags: list[Level] = []
     for lvl in levels:
+        cached = stored.get(lvl.id)
+        # Carry over the stored rating_count so it isn't wiped on upsert; a
+        # refresh below overwrites it with the fresh value.
+        if lvl.rating_count is None and cached is not None and cached["rating_count"] >= 0:
+            lvl.rating_count = cached["rating_count"]
+
         if lvl.id in tags_fetched:
             lvl.tags = tags_fetched[lvl.id]
+        elif (
+            cached is None
+            or cached["tier"] is None
+            or not math.isclose(cached["tier"], lvl.tier, abs_tol=1e-9)
+        ):
+            needs_tags.append(lvl)
         else:
-            cached = stored.get(lvl.id)
-            if cached is None or cached["rating_count"] != lvl.rating_count:
-                needs_tags.append(lvl)
-            else:
-                lvl.tags = json.loads(cached["tags"]) if cached.get("tags") else {}
+            lvl.tags = json.loads(cached["tags"]) if cached.get("tags") else {}
 
     already_done = len(levels) - len(needs_tags)
     _log(f"  {len(needs_tags)} levels need tag fetch, {already_done} use cached/checkpoint tags.")
@@ -188,7 +218,9 @@ async def run(dry_run: bool = False) -> None:
         _log("Fetching tags for changed/new levels...")
         semaphore = asyncio.Semaphore(TAGS_CONCURRENCY)
         t0 = time.monotonic()
-        await _fetch_tags_with_progress(needs_tags, tags_fetched, levels, semaphore)
+        await _fetch_tags_with_progress(
+            needs_tags, tags_fetched, levels, semaphore, use_checkpoint=use_checkpoint
+        )
         tag_fetch_duration = time.monotonic() - t0
         _log(f"  Done fetching tags in {tag_fetch_duration:.1f}s.")
 
@@ -201,7 +233,8 @@ async def run(dry_run: bool = False) -> None:
         db.upsert_levels(batch, embeddings)
         print(f"  Upserted levels {i + 1}–{min(i + batch_size, len(levels))}")
 
-    _clear_checkpoint()
+    if use_checkpoint:
+        _clear_checkpoint()
     total_duration = time.monotonic() - sync_start
     _log(f"Sync complete. DB now contains {db.count()} levels.")
     _log(
@@ -215,8 +248,17 @@ async def run(dry_run: bool = False) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Sync GDDL data to ChromaDB.")
     parser.add_argument("--dry-run", action="store_true", help="Fetch only, do not write to DB.")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Stop after fetching N levels (for testing). Disables the checkpoint file.",
+    )
     args = parser.parse_args()
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be a positive integer")
     try:
-        asyncio.run(run(dry_run=args.dry_run))
+        asyncio.run(run(dry_run=args.dry_run, limit=args.limit))
     except (KeyboardInterrupt, asyncio.CancelledError):
         pass

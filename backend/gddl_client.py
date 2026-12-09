@@ -3,7 +3,7 @@
 import asyncio
 import os
 import httpx
-from models import Level
+from models import Level, LevelInfo
 
 BASE_URL = "https://gdladder.com/api"
 PAGE_SIZE = 25  # Maximum allowed by the API
@@ -43,37 +43,37 @@ async def _get_with_retry(client: httpx.AsyncClient, url: str, **kwargs) -> http
 
 
 def _parse_level(raw: dict) -> Level:
-    """Map a raw /api/level/search item to a Level model.
+    """Map a raw /api/levels item to a Level model.
 
     Response shape (confirmed):
       {
-        "ID": int,
-        "Rating": float,      # community difficulty rating — used as tier
-        "Enjoyment": float,
-        "Meta": {
-          "Name": str,
-          "Difficulty": str,  # category label: Easy/Medium/Hard/Insane/Extreme/Official
-          "Publisher": {"name": str} | null
-        }
+        "id": int,
+        "rating": float,      # community difficulty rating — used as tier
+        "enjoyment": float,
+        "name": str,
+        "publisherName": {"name": str} | null
       }
     Tags are NOT included here; fetch them separately with fetch_level_tags().
     """
-    meta = raw.get("Meta") or {}
-    publisher = meta.get("Publisher") or {}
     return Level(
-        id=str(raw.get("ID", "")),
-        name=meta.get("Name", "Unknown"),
-        tier=float(raw.get("Rating") or 0),
-        difficulty=meta.get("Difficulty", "Unknown"),
+        # /api/levels no longer returns RatingCount or Difficulty; sync.py fills it in from the
+        # stored DB value or via fetch_level_rating_count() on a tag refresh.
+        id=str(raw.get("id", "")),
+        name=raw.get("name", "Unknown"),
+        tier=float(raw.get("rating") or 0),
+        difficulty="Unknown",
         tags={},
-        enjoyment=raw.get("Enjoyment"),
-        creator=publisher.get("name"),
-        rating_count=raw.get("RatingCount"),
+        enjoyment=raw.get("enjoyment"),
+        creator=raw.get("publisherName"),
+        rating_count=None,
     )
 
 
-async def fetch_all_levels() -> list[Level]:
-    """Fetch every level on the GDDL via paginated /api/levels (max 25/page)."""
+async def fetch_all_levels(limit: int | None = None) -> list[Level]:
+    """Fetch every level on the GDDL via paginated /api/levels (max 25/page).
+
+    If `limit` is given, stop once that many levels have been fetched.
+    """
     levels: list[Level] = []
     page = 0
     async with httpx.AsyncClient(headers=_get_headers(), timeout=30.0) as client:
@@ -90,11 +90,26 @@ async def fetch_all_levels() -> list[Level]:
             if not items:
                 break
             levels.extend(_parse_level(item) for item in items)
+            if limit is not None and len(levels) >= limit:
+                del levels[limit:]
+                break
             if len(levels) >= data.get("total", 0):
                 break
             page += 1
     return levels
 
+
+async def fetch_level_info(level_id: str) -> LevelInfo | None:
+    """Fetch a single level via /api/levels/{id} and return its RatingCount."""
+    async with httpx.AsyncClient(headers=_get_headers(), timeout=10.0) as client:
+        raw = await _get_with_retry(client, f"{BASE_URL}/levels/{level_id}")
+        response = raw.json()
+        meta = response.get("Meta") or {}
+        return LevelInfo(
+            difficulty=meta.get("Difficulty", "Unknown"),
+            rating_count=response.get("RatingCount")
+        )
+        
 
 async def fetch_level_tags(level_id: str) -> dict[str, float]:
     """Fetch tags for a level and return each tag's share of total ReactCount.
@@ -103,15 +118,23 @@ async def fetch_level_tags(level_id: str) -> dict[str, float]:
     votes, so that the most-voted skillset has the highest weight.
     """
     async with httpx.AsyncClient(headers=_get_headers(), timeout=10.0) as client:
-        response = await _get_with_retry(client, f"{BASE_URL}/level/{level_id}/tags")
-        items: list[dict] = [item for item in response.json() if item.get("Tag")]
-        total = sum(item.get("ReactCount", 0) for item in items)
-        if not items:
+        response = await _get_with_retry(client, f"{BASE_URL}/levels/{level_id}/tags")
+        print(response)
+        items: list[dict] = [item for item in response.json()]
+        print(items)
+        # Items look like {"TagID": 9, "ReactCount": 16, "HasVoted": 0};
+        # map TagID -> name via _TAG_ID_TO_NAME, skipping unknown IDs.
+        counts: dict[str, int] = {}
+        for item in items:
+            name = _TAG_ID_TO_NAME.get(str(item.get("TagID")))
+            if name is None:
+                print(f"  Warning: unknown TagID {item.get('TagID')} for level {level_id}")
+                continue
+            counts[name] = counts.get(name, 0) + (item.get("ReactCount") or 0)
+        if not counts:
             return {}
+        total = sum(counts.values())
         if total == 0:
-            equal_share = 1.0 / len(items)
-            return {item["Tag"]["Name"]: equal_share for item in items}
-        return {
-            item["Tag"]["Name"]: item.get("ReactCount", 0) / total
-            for item in items
-        }
+            equal_share = 1.0 / len(counts)
+            return {name: equal_share for name in counts}
+        return {name: count / total for name, count in counts.items()}

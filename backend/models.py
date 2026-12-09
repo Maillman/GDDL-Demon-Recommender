@@ -11,6 +11,10 @@ class Level(BaseModel):
     creator: str | None = None
     rating_count: int | None = None
 
+class LevelInfo(BaseModel):
+    difficulty: str
+    rating_count: int | None = None
+
 
 class RecommendRequest(BaseModel):
     level_id: str | None = None  # Single reference level (e.g. current page level) for similarity search
