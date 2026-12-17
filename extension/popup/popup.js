@@ -236,6 +236,12 @@ recommendBtn.addEventListener("click", async () => {
         a.className = `rec-item tier-${Math.round(level.tier)}`;
         a.href = `https://gdladder.com/level/${level.id}`;
 
+        const thumb = document.createElement("span");
+        thumb.className = "rec-thumb";
+        thumb.setAttribute("aria-hidden", "true");
+        thumb.style.backgroundImage =
+          `url("https://levelthumbs.prevter.me/thumbnail/${encodeURIComponent(level.id)}/small")`;
+
         const name = document.createElement("span");
         name.className = "rec-name";
         name.textContent = level.name;
@@ -253,7 +259,7 @@ recommendBtn.addEventListener("click", async () => {
         scoreEl.className = "rec-score";
         scoreEl.textContent = `${(score * 100).toFixed(0)}% Match`;
 
-        a.append(name, meta1, meta2, scoreEl);
+        a.append(thumb, name, meta1, meta2, scoreEl);
         return a;
       });
       resultsEl.replaceChildren(...items);

@@ -53,8 +53,24 @@
   opacity: 1;
 }
 
+/* Level thumbnail on the right side of the item, fading into the tier color */
+.gddl-rec-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 45%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 70%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 70%);
+  pointer-events: none;
+  z-index: -1; /* Above the tier background, below text and the hover tint */
+}
+
 .gddl-rec-name  { font-weight: 600; }
-.gddl-rec-tier  { color: #4a5565; font-size: 0.85rem; }
+.gddl-rec-tier  { color: #4a5565; font-size: 0.85rem; text-shadow: 1px 1px 1px white; }
 .gddl-rec-reason { color: #4a5565; font-size: 0.8rem; grid-column: 1 / -1; }
 .gddl-rec-score { color: #05df72; font-size: 0.85rem; font-weight: 600; }
 

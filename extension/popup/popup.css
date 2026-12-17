@@ -272,6 +272,22 @@ input[type="range"]::-moz-range-thumb {
 .rec-item:hover::after {
   opacity: 1;
 }
+/* Level thumbnail on the right side of the item, fading into the tier color */
+.rec-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 45%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 70%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 70%);
+  pointer-events: none;
+  z-index: -1; /* Above the tier background, below text and the hover tint */
+}
+
 .rec-name  { font-weight: 600; font-size: 0.85rem; }
 .rec-meta  { color: #4a5565; font-size: 0.75rem; }
 .rec-score { color: #05df72; font-size: 0.75rem; font-weight: 600; }

@@ -85,6 +85,11 @@
     return wrapper;
   }
 
+  /** URL of the small thumbnail image for a level. */
+  function thumbnailUrl(levelId) {
+    return `https://levelthumbs.prevter.me/thumbnail/${encodeURIComponent(levelId)}/small`;
+  }
+
   /** Build the recommendation panel markup. */
   function createPanel(recommendations) {
     const panel = document.createElement("div");
@@ -99,6 +104,7 @@
       .map(
         ({ level, score, reason }) => `
           <a class="gddl-rec-item tier-${Math.round(level.tier)}" href="https://gdladder.com/level/${level.id}" rel="noopener noreferrer">
+            <span class="gddl-rec-thumb" style="background-image: url('${thumbnailUrl(level.id)}')" aria-hidden="true"></span>
             <span class="gddl-rec-name">${level.name}</span>
             <span class="gddl-rec-tier">Tier ${level.tier.toFixed(2)}</span>
             <span class="gddl-rec-reason">${reason}</span>
