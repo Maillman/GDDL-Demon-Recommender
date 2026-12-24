@@ -27,8 +27,7 @@
       return null;
     }
 
-    const mainTarget = main.querySelector("div") || main;
-    return mainTarget.querySelectorAll("div")[0] || mainTarget;
+    return main.querySelectorAll("div")[0] || mainTarget;
   }
 
   /** Find the element that should receive the match result. */

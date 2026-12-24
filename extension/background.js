@@ -103,7 +103,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
  * Returns { data: { userId, beatenIds, skills } } or { error: string }.
  */
 async function getUserData() {
-  // Step 1: get the current user's ID and SubmissionCount
+  // Step 1: get the current user's id and SubmissionCount
   let me;
   try {
     const meResp = await fetch(`${GDDL_API}/user/me`, { credentials: "include" });
@@ -113,7 +113,7 @@ async function getUserData() {
     return { error: err.message };
   }
 
-  const userId = me?.ID ?? null;
+  const userId = me?.id ?? null;
   const submissionCount = me?.SubmissionCount ?? null;
 
   if (!userId) return { data: { userId: null, beatenIds: [], skills: {} } };
@@ -166,7 +166,7 @@ async function fetchBeatenLevelIds(userId) {
     if (submissions.length === 0) break;
 
     for (const s of submissions) {
-      if (s.Level?.ID) levelIds.push(String(s.Level.ID));
+      if (s.Level?.id) levelIds.push(String(s.Level.id));
     }
 
     if (levelIds.length >= (data.total ?? 0)) break;
