@@ -105,8 +105,8 @@
           <a class="gddl-rec-item tier-${Math.round(level.tier)}" href="https://gdladder.com/level/${level.id}" rel="noopener noreferrer">
             <span class="gddl-rec-thumb" style="background-image: url('${thumbnailUrl(level.id)}')" aria-hidden="true"></span>
             <span class="gddl-rec-name">${level.name}</span>
-            <span class="gddl-rec-tier">Tier ${level.tier.toFixed(2)}</span>
-            <span class="gddl-rec-reason">${reason}</span>
+            <span class="gddl-rec-meta gddl-rec-tier">Tier ${level.tier.toFixed(2)}</span>
+            <span class="gddl-rec-meta gddl-rec-reason">${reason}</span>
             <span class="gddl-rec-score">${(score * 100).toFixed(0)}% Match</span>
           </a>`
       )

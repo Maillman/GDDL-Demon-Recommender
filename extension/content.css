@@ -27,52 +27,12 @@
   padding: 8px;
   background-color: transparent;
   border-radius: 4px;
-  text-decoration: none;
   color: inherit;
-  cursor: pointer;
-  position: relative; /* Required for the overlay to align correctly */
-  overflow: hidden; /* Ensures the tint stays within rounded corners if used */
-  z-index: 1;
-}
-/* Create the white tint layer */
-.gddl-rec-item::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(255, 255, 255, 0.3); /* White with 30% opacity */
-  opacity: 0; /* Hidden by default */
-  transition: opacity 0.15s ease; /* Smooth fade effect */
-  pointer-events: none; /* Allows clicks to pass through to content */
-  z-index: -1; /* Places gradient behind text but above base background */
-}
-/* Show the tint on hover */
-.gddl-rec-item:hover::after {
-  opacity: 1;
 }
 
-/* Level thumbnail on the right side of the item, fading into the tier color */
-.gddl-rec-thumb {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 45%;
-  height: 100%;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  -webkit-mask-image: linear-gradient(120deg, transparent 25%, #000 85%);
-  mask-image: linear-gradient(120deg, transparent 25%, #000 85%);
-  pointer-events: none;
-  z-index: -1; /* Above the tier background, below text and the hover tint */
-}
-
-.gddl-rec-name  { font-weight: 600; }
-.gddl-rec-tier  { color: #4a5565; font-size: 0.85rem; text-shadow: 1px 1px 1px white; }
-.gddl-rec-reason { color: #4a5565; font-size: 0.8rem; grid-column: 1 / -1; }
-.gddl-rec-score { color: #05df72; font-size: 0.85rem; font-weight: 600; }
+.gddl-rec-tier  { font-size: 0.85rem; text-shadow: 1px 1px 1px white; }
+.gddl-rec-reason { font-size: 0.8rem; grid-column: 1 / -1; }
+.gddl-rec-score { font-size: 0.85rem; }
 
 .gddl-match-badge {
   display: flex;

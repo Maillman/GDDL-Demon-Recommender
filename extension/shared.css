@@ -1,0 +1,51 @@
+/*
+ * Styles shared by the injected panel (content.css) and the popup (popup.css).
+ * Loaded before each of them, so either can still override a rule here.
+ */
+
+/* Recommended item: base shared by both views. Layout, padding and radius are per-view. */
+.gddl-rec-item {
+  text-decoration: none;
+  cursor: pointer;
+  position: relative; /* Required for the overlay to align correctly */
+  overflow: hidden; /* Ensures the tint stays within rounded corners if used */
+  z-index: 1;
+}
+/* Create the white tint layer */
+.gddl-rec-item::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(255, 255, 255, 0.3); /* White with 30% opacity */
+  opacity: 0; /* Hidden by default */
+  transition: opacity 0.15s ease; /* Smooth fade effect */
+  pointer-events: none; /* Allows clicks to pass through to content */
+  z-index: -1; /* Places gradient behind text but above base background */
+}
+/* Show the tint on hover */
+.gddl-rec-item:hover::after {
+  opacity: 1;
+}
+
+.gddl-rec-name  { font-weight: 600; }
+.gddl-rec-meta  { color: #4a5565; }
+.gddl-rec-score { color: #05df72; font-weight: 600; }
+
+/* Level thumbnail on the right side of the item, fading into the tier color, gradient angled */
+.gddl-rec-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 45%;
+  height: 100%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(120deg, transparent 25%, #000 85%);
+  mask-image: linear-gradient(120deg, transparent 25%, #000 85%);
+  pointer-events: none;
+  z-index: -1; /* Above the tier background, below text and the hover tint */
+}

@@ -242,55 +242,16 @@ input[type="range"]::-moz-range-thumb {
 .hidden { display: none; }
 .results.hidden { display: none; }
 
-.rec-item {
+.gddl-rec-item {
   border-radius: 6px;
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  text-decoration: none;
-  cursor: pointer;
-  position: relative; /* Required for the overlay to align correctly */
-  overflow: hidden; /* Ensures the tint stays within rounded corners if used */
-  z-index: 1;
 }
-/* Create the white tint layer */
-.rec-item::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(255, 255, 255, 0.3); /* White with 30% opacity */
-  opacity: 0; /* Hidden by default */
-  transition: opacity 0.15s ease; /* Smooth fade effect */
-  pointer-events: none; /* Allows clicks to pass through to content */
-  z-index: -1; /* Places gradient behind text but above base background */
-}
-/* Show the tint on hover */
-.rec-item:hover::after {
-  opacity: 1;
-}
-/* Level thumbnail on the right side of the item, fading into the tier color */
-.rec-thumb {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 45%;
-  height: 100%;
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 70%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 70%);
-  pointer-events: none;
-  z-index: -1; /* Above the tier background, below text and the hover tint */
-}
-
-.rec-name  { font-weight: 600; font-size: 0.85rem; }
-.rec-meta  { color: #4a5565; font-size: 0.75rem; }
-.rec-score { color: #05df72; font-size: 0.75rem; font-weight: 600; }
+.gddl-rec-name  { font-size: 0.85rem; }
+.gddl-rec-meta  { font-size: 0.75rem; }
+.gddl-rec-score { font-size: 0.75rem; }
 
 .settings-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
 

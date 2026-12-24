@@ -91,7 +91,7 @@ showMatchBadgeInput.addEventListener("change", () => {
 
 // Open recommendation links in the currently active tab instead of creating a new one.
 resultsEl.addEventListener("click", async (event) => {
-  const link = event.target.closest("a.rec-item");
+  const link = event.target.closest("a.gddl-rec-item");
   if (!link) return;
 
   event.preventDefault();
@@ -233,30 +233,30 @@ recommendBtn.addEventListener("click", async () => {
     } else {
       const items = recs.map(({ level, score, reason }) => {
         const a = document.createElement("a");
-        a.className = `rec-item tier-${Math.round(level.tier)}`;
+        a.className = `gddl-rec-item tier-${Math.round(level.tier)}`;
         a.href = `https://gdladder.com/level/${level.id}`;
 
         const thumb = document.createElement("span");
-        thumb.className = "rec-thumb";
+        thumb.className = "gddl-rec-thumb";
         thumb.setAttribute("aria-hidden", "true");
         thumb.style.backgroundImage =
           `url("https://levelthumbs.prevter.me/thumbnail/${encodeURIComponent(level.id)}/small")`;
 
         const name = document.createElement("span");
-        name.className = "rec-name";
+        name.className = "gddl-rec-name";
         name.textContent = level.name;
 
         const topTags = Object.keys(level.tags).slice(0, 3).join(", ") || "no tags";
         const meta1 = document.createElement("span");
-        meta1.className = "rec-meta";
+        meta1.className = "gddl-rec-meta";
         meta1.textContent = `Tier ${level.tier.toFixed(2)} · ${level.difficulty} Demon · ${topTags}`;
 
         const meta2 = document.createElement("span");
-        meta2.className = "rec-meta";
+        meta2.className = "gddl-rec-meta";
         meta2.textContent = reason;
 
         const scoreEl = document.createElement("span");
-        scoreEl.className = "rec-score";
+        scoreEl.className = "gddl-rec-score";
         scoreEl.textContent = `${(score * 100).toFixed(0)}% Match`;
 
         a.append(thumb, name, meta1, meta2, scoreEl);
