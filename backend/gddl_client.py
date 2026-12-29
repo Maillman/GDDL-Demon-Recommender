@@ -106,8 +106,8 @@ async def fetch_level_info(level_id: str) -> LevelInfo | None:
         response = raw.json()
         meta = response.get("Meta") or {}
         return LevelInfo(
-            difficulty=meta.get("Difficulty", "Unknown"),
-            rating_count=response.get("RatingCount")
+            difficulty=meta.get("difficulty", "Unknown"),
+            rating_count=response.get("ratingCount")
         )
         
 
@@ -120,13 +120,13 @@ async def fetch_level_tags(level_id: str) -> dict[str, float]:
     async with httpx.AsyncClient(headers=_get_headers(), timeout=10.0) as client:
         response = await _get_with_retry(client, f"{BASE_URL}/levels/{level_id}/tags")
         items: list[dict] = [item for item in response.json()]
-        # Items look like {"TagID": 9, "ReactCount": 16, "HasVoted": 0};
-        # map TagID -> name via _TAG_ID_TO_NAME, skipping unknown IDs.
+        # Items look like {"tagId": 9, "ReactCount": 16, "HasVoted": 0};
+        # map tagId -> name via _TAG_ID_TO_NAME, skipping unknown IDs.
         counts: dict[str, int] = {}
         for item in items:
-            name = _TAG_ID_TO_NAME.get(str(item.get("TagID")))
+            name = _TAG_ID_TO_NAME.get(str(item.get("tagId")))
             if name is None:
-                print(f"  Warning: unknown TagID {item.get('TagID')} for level {level_id}")
+                print(f"  Warning: unknown TagId {item.get('tagId')} for level {level_id}")
                 continue
             counts[name] = counts.get(name, 0) + (item.get("ReactCount") or 0)
         if not counts:
