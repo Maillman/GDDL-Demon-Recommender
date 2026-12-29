@@ -47,7 +47,7 @@ def _parse_level(raw: dict) -> Level:
 
     Response shape (confirmed):
       {
-        "id": int,
+        "levelId": int,
         "rating": float,      # community difficulty rating — used as tier
         "enjoyment": float,
         "name": str,
@@ -58,7 +58,7 @@ def _parse_level(raw: dict) -> Level:
     return Level(
         # /api/levels no longer returns RatingCount or Difficulty; sync.py fills it in from the
         # stored DB value or via fetch_level_rating_count() on a tag refresh.
-        id=str(raw.get("id", "")),
+        id=str(raw.get("levelId", "")),
         name=raw.get("name", "Unknown"),
         tier=float(raw.get("rating") or 0),
         difficulty="Unknown",
